@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 text-center">
+        <div class="jumbotron">
+            <h1 class="display-4">Welcome to Weather Window</h1>
+            <p class="lead">Get smart notifications about when to open and close your windows based on temperature.</p>
+            
+            {% if current_user.is_authenticated %}
+                <div class="mt-4">
+                    <h2>Your Weather Preferences</h2>
+                    {% if current_user.weather_preferences %}
+                        {% set pref = current_user.weather_preferences[0] %}
+                        <p>Temperature Range: {{ "%.1f"|format(pref.min_temp) }}°F - {{ "%.1f"|format(pref.max_temp) }}°F</p>
+                        <p>Notifications: {{ "Enabled" if pref.enabled else "Disabled" }}</p>
+                        <a href="{{ url_for('profile') }}" class="btn btn-primary">Update Preferences</a>
+                    {% else %}
+                        <p>No preferences set. Please update your profile.</p>
+                        <a href="{{ url_for('profile') }}" class="btn btn-primary">Set Preferences</a>
+                    {% endif %}
+                </div>
+            {% else %}
+                <div class="mt-4">
+                    <h3>How it works:</h3>
+                    <div class="row mt-4">
+                        <div class="col-md-4">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h5 class="card-title">1. Sign Up</h5>
+                                    <p class="card-text">Create an account with your email and location</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h5 class="card-title">2. Set Preferences</h5>
+                                    <p class="card-text">Choose your ideal temperature range</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h5 class="card-title">3. Get Notified</h5>
+                                    <p class="card-text">Receive email alerts at optimal times</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg">Get Started</a>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-md-6">
+        <h3>Weather Tips</h3>
+        <ul>
+            <li>Keep windows closed during extreme weather conditions.</li>
+            <li>Use curtains to regulate indoor temperature.</li>
+            <li>Check weather forecasts daily for better planning.</li>
+        </ul>
+    </div>
+    <div class="col-md-6">
+        <h3>Did You Know?</h3>
+        <p>Proper ventilation can improve indoor air quality and reduce energy costs.</p>
+        <p>Opening windows during the early morning or late evening can help cool your home naturally.</p>
+    </div>
+</div>
+{% endblock %}

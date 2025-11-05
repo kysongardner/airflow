@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Profile{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <h2 class="text-center mb-4">Profile Settings</h2>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <h3>User Information</h3>
+            </div>
+            <div class="card-body">
+                <form method="POST" novalidate>
+                    {{ form.hidden_tag() }}
+                    <div class="mb-3">
+                        {{ form.email.label(class="form-label") }}
+                        {{ form.email(class="form-control", value=current_user.email) }}
+                        {% for error in form.email.errors %}
+                            <span class="text-danger">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.zipcode.label(class="form-label") }}
+                        {{ form.zipcode(class="form-control", value=current_user.zipcode) }}
+                        {% for error in form.zipcode.errors %}
+                            <span class="text-danger">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+                    <div class="d-grid">
+                        {{ form.submit(class="btn btn-primary") }}
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h3>Weather Preferences</h3>
+            </div>
+            <div class="card-body">
+                <form method="POST" novalidate>
+                    {{ pref_form.hidden_tag() }}
+                    <div class="mb-3">
+                        {{ pref_form.min_temp.label(class="form-label") }}
+                        {{ pref_form.min_temp(class="form-control", value=current_user.weather_preferences[0].min_temp) }}
+                        {% for error in pref_form.min_temp.errors %}
+                            <span class="text-danger">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+                    <div class="mb-3">
+                        {{ pref_form.max_temp.label(class="form-label") }}
+                        {{ pref_form.max_temp(class="form-control", value=current_user.weather_preferences[0].max_temp) }}
+                        {% for error in pref_form.max_temp.errors %}
+                            <span class="text-danger">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+                    <div class="mb-3 form-check">
+                        {{ pref_form.enabled(class="form-check-input", checked=current_user.weather_preferences[0].enabled) }}
+                        {{ pref_form.enabled.label(class="form-check-label") }}
+                    </div>
+                    <div class="d-grid gap-2">
+                        {{ pref_form.submit(class="btn btn-primary mb-3") }}
+                        <a href="{{ url_for('test_email') }}" class="btn btn-info">Send Test Email</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <h3>Activity Log</h3>
+            </div>
+            <div class="card-body">
+                <p>Recent Notifications:</p>
+                <ul>
+                    <li>10/10/2025 - Temperature dropped to 60°F. Recommendation: Close windows.</li>
+                    <li>10/09/2025 - Temperature rose to 75°F. Recommendation: Open windows.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+Flask==2.2.5
+Flask-SQLAlchemy==3.0.2
+Flask-Login==0.6.2
+Flask-WTF==1.1.1
+WTForms==3.2.1
+Werkzeug==2.2.3
+requests==2.31.0
+python-dotenv==1.0.0
+APScheduler==3.10.4
+sib-api-v3-sdk==7.5.0
+email-validator==2.0.0
+pytz==2023.3.post1
+python-dateutil==2.8.2
+bcrypt==4.0.1
+opencage==2.1.0
+setuptools<81.0.0
