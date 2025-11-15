@@ -162,33 +162,27 @@ def send_weather_notification_with_window(to_email, min_temp, max_temp, forecast
         is_currently_comfortable = min_temp <= current_temp <= max_temp
         current_action = "open" if is_currently_comfortable else "closed"
         
-        # Build email subject
-        subject = "Window Alert: Comfortable temperatures in the next 24 hours"
+        # Build email subject with open window times
+        subject = "Open windows"
+        if comfortable_windows:
+            # Get the first window opening time for the subject
+            first_open = None
+            for entry in schedule:
+                if entry['action'] == 'open':
+                    first_open = entry['time'].strftime('%I:%M %p')
+                    break
+            if first_open:
+                subject = f"Open windows between {first_open}"
+                # Add end time if we have comfortable windows
+                if len(comfortable_windows) > 0:
+                    last_close = comfortable_windows[-1]['end'].strftime('%I:%M %p')
+                    subject = f"Open windows between {first_open} - {last_close}"
 
-        # Current status section
-        current_time_str = current_time.strftime('%I:%M %p') if current_time else "Now"
-        if current_temp < min_temp:
-            current_status = f"too cold ({current_temp:.1f}°F)"
-        elif current_temp > max_temp:
-            current_status = f"too warm ({current_temp:.1f}°F)"
-        else:
-            current_status = f"comfortable ({current_temp:.1f}°F)"
-        
-        current_section = (
-            f"<div style='background-color: #f0f0f0; padding: 15px; border-radius: 5px; margin-bottom: 20px;'>"
-            f"<h3 style='margin-top: 0;'>Current Status</h3>"
-            f"<p><strong>Time:</strong> {current_time_str}</p>"
-            f"<p><strong>Temperature:</strong> {current_status}</p>"
-            f"<p><strong>Windows:</strong> Keep them <strong>{current_action}</strong></p>"
-            f"</div>"
-        )
-
-        # Create schedule section
+        # Create schedule section (moved to top)
         schedule_section = ""
         if len(schedule) > 1:  # More than just current status
             schedule_section = (
                 "<div style='margin-bottom: 20px;'>"
-                "<h3>24-Hour Window Schedule</h3>"
                 "<table style='width: 100%; border-collapse: collapse;'>"
                 "<tr style='background-color: #e8e8e8;'>"
                 "<th style='padding: 10px; text-align: left; border: 1px solid #ddd;'>Time</th>"
@@ -209,25 +203,116 @@ def send_weather_notification_with_window(to_email, min_temp, max_temp, forecast
                 )
             schedule_section += "</table></div>"
 
-        # Create comfortable windows section
+        # Current status section
+        current_time_str = current_time.strftime('%I:%M %p') if current_time else "Now"
+        if current_temp < min_temp:
+            current_status = f"too cold ({current_temp:.1f}°F)"
+        elif current_temp > max_temp:
+            current_status = f"too warm ({current_temp:.1f}°F)"
+        else:
+            current_status = f"comfortable ({current_temp:.1f}°F)"
+        
+        current_section = (
+            f"<div style='background-color: #f0f0f0; padding: 15px; border-radius: 5px; margin-bottom: 20px;'>"
+            f"<h3 style='margin-top: 0;'>Current Status</h3>"
+            f"<p><strong>Time:</strong> {current_time_str}</p>"
+            f"<p><strong>Temperature:</strong> {current_status}</p>"
+            f"<p><strong>Windows:</strong> Keep them <strong>{current_action}</strong></p>"
+            f"</div>"
+        )
+
+        # Create weather details section (under the schedule table)
+        from weather_service import calculate_average_conditions
+        weather_details_section = ""
+        if comfortable_windows and len(comfortable_windows) > 0:
+            # Get conditions for the first comfortable window
+            first_window = comfortable_windows[0]
+            conditions = calculate_average_conditions(forecast, first_window['start'], first_window['end'])
+            
+            # Calculate high and low temps during window
+            window_temps = [p.get('temperature') for p in forecast 
+                           if first_window['start'] <= p['time'] <= first_window['end'] 
+                           and p.get('temperature') is not None]
+            high_temp = max(window_temps) if window_temps else None
+            low_temp = min(window_temps) if window_temps else None
+            
+            # Format window time range
+            start_time = first_window['start'].strftime('%I:%M %p')
+            end_time = first_window['end'].strftime('%I:%M %p')
+            duration = (first_window['end'] - first_window['start']).total_seconds() / 3600
+            avg_temp = first_window['avg_temp']
+            
+            if conditions['avg_humidity'] is not None:
+                weather_details_section = (
+                    "<div style='background-color: #f9f9f9; padding: 15px; border-radius: 5px; margin-bottom: 20px;'>"
+                    "<h3 style='margin-top: 0;'>Weather Conditions During Open Window</h3>"
+                    f"<p style='margin-top: 0;'><strong>{start_time} - {end_time}</strong> ({duration:.1f} hours) - Average: {avg_temp:.1f}°F</p>"
+                    "<table style='width: 100%; line-height: 1.8;'>"
+                )
+                
+                if high_temp is not None and low_temp is not None:
+                    weather_details_section += f"<tr><td><strong>High Temp:</strong></td><td>{high_temp:.1f}°F</td></tr>"
+                    weather_details_section += f"<tr><td><strong>Low Temp:</strong></td><td>{low_temp:.1f}°F</td></tr>"
+                
+                if conditions['avg_humidity'] is not None:
+                    weather_details_section += f"<tr><td><strong>Humidity:</strong></td><td>{conditions['avg_humidity']:.0f}%</td></tr>"
+                
+                if conditions['avg_wind'] is not None:
+                    weather_details_section += f"<tr><td><strong>Wind Speed:</strong></td><td>{conditions['avg_wind']:.1f} mph</td></tr>"
+                
+                if conditions['max_precip'] is not None:
+                    weather_details_section += f"<tr><td><strong>Rain Chance:</strong></td><td>{conditions['max_precip']:.0f}%</td></tr>"
+                
+                weather_details_section += "</table></div>"
+
+        # Create comfortable windows section with hourly breakdown
         window_section = ""
         if comfortable_windows:
             window_section = (
                 "<div style='margin-bottom: 20px;'>"
                 "<h3>Comfortable Temperature Periods</h3>"
-                "<ul style='line-height: 1.8;'>"
             )
+            
             for i, window in enumerate(comfortable_windows):
                 start = window['start'].strftime('%I:%M %p')
                 end = window['end'].strftime('%I:%M %p')
                 avg_temp = window['avg_temp']
                 duration_hours = (window['end'] - window['start']).total_seconds() / 3600
+                
                 window_section += (
-                    f"<li><strong>{start} - {end}</strong> "
-                    f"({duration_hours:.1f} hours)<br>"
-                    f"Average: {avg_temp:.1f}°F</li>"
+                    f"<table style='width: 100%; border-collapse: collapse; margin-bottom: 15px;'>"
+                    f"<tr style='background-color: #e8e8e8;'>"
+                    f"<th style='padding: 8px; text-align: left; border: 1px solid #ddd;'>Time</th>"
+                    f"<th style='padding: 8px; text-align: left; border: 1px solid #ddd;'>Temperature</th>"
+                    f"<th style='padding: 8px; text-align: left; border: 1px solid #ddd;'>Humidity</th>"
+                    f"</tr>"
                 )
-            window_section += "</ul></div>"
+                
+                # Get hourly data for this window
+                hourly_data = []
+                for period in forecast:
+                    if window['start'] <= period['time'] <= window['end']:
+                        hourly_data.append(period)
+                
+                # Show data points (every ~1 hour intervals for readability)
+                step = max(1, len(hourly_data) // int(duration_hours) if duration_hours > 0 else 1)
+                for idx, period in enumerate(hourly_data[::step]):
+                    time_str = period['time'].strftime('%I:%M %p')
+                    temp = period.get('temperature', 0)
+                    humidity = period.get('humidity')
+                    humidity_str = f"{humidity:.0f}%" if humidity is not None else "N/A"
+                    
+                    window_section += (
+                        f"<tr>"
+                        f"<td style='padding: 8px; border: 1px solid #ddd;'>{time_str}</td>"
+                        f"<td style='padding: 8px; border: 1px solid #ddd;'>{temp:.1f}°F</td>"
+                        f"<td style='padding: 8px; border: 1px solid #ddd;'>{humidity_str}</td>"
+                        f"</tr>"
+                    )
+                
+                window_section += "</table>"
+            
+            window_section += "</div>"
 
         # Preferences section
         preferences_section = (
@@ -239,10 +324,10 @@ def send_weather_notification_with_window(to_email, min_temp, max_temp, forecast
 
         html_content = (
             f"<html><body style='font-family: Arial, sans-serif; line-height: 1.6; max-width: 600px; margin: 0 auto; padding: 20px;'>"
-            f"<h2 style='color: #333;'>Window Management Alert</h2>"
-            f"<p>Good news! The temperature will be in your comfort range within the next 24 hours.</p>"
-            f"{current_section}"
+            f"<p>Temperature will be in your comfort range within the next 24 hours.</p>"
             f"{schedule_section}"
+            f"{weather_details_section}"
+            f"{current_section}"
             f"{window_section}"
             f"{preferences_section}"
             f"</body></html>"

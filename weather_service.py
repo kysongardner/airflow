@@ -55,7 +55,7 @@ def get_weather_forecast(lat, lng):
     # Tomorrow.io expects ISO strings ending with 'Z' for UTC
     params = {
         'location': f'{lat},{lng}',
-        'fields': ['temperature'],
+        'fields': ['temperature', 'humidity', 'windSpeed', 'precipitationProbability', 'weatherCode'],
         'units': 'imperial',
         'timesteps': '30m',  # Get data every 30 minutes for more precision
         'startTime': now.isoformat().replace('+00:00', 'Z'),
@@ -74,10 +74,15 @@ def get_weather_forecast(lat, lng):
         forecast = []
         
         for interval in intervals:
+            values = interval['values']
             # Parse ISO timestamps into timezone-aware datetimes
             forecast.append({
                 'time': datetime.fromisoformat(interval['startTime'].replace('Z', '+00:00')),
-                'temperature': interval['values']['temperature']
+                'temperature': values.get('temperature'),
+                'humidity': values.get('humidity'),
+                'windSpeed': values.get('windSpeed'),
+                'precipitationProbability': values.get('precipitationProbability'),
+                'weatherCode': values.get('weatherCode')
             })
             
         print(f"Successfully retrieved forecast with {len(forecast)} intervals")
@@ -279,3 +284,28 @@ def calculate_average_temp(forecast, start_time, end_time):
         if start_time <= hour['time'] <= end_time:
             temps.append(hour['temperature'])
     return sum(temps) / len(temps) if temps else None
+
+def calculate_average_conditions(forecast, start_time, end_time):
+    """Calculate average weather conditions for a time window."""
+    temps = []
+    humidity = []
+    wind = []
+    precip = []
+    
+    for period in forecast:
+        if start_time <= period['time'] <= end_time:
+            if period.get('temperature') is not None:
+                temps.append(period['temperature'])
+            if period.get('humidity') is not None:
+                humidity.append(period['humidity'])
+            if period.get('windSpeed') is not None:
+                wind.append(period['windSpeed'])
+            if period.get('precipitationProbability') is not None:
+                precip.append(period['precipitationProbability'])
+    
+    return {
+        'avg_temp': sum(temps) / len(temps) if temps else None,
+        'avg_humidity': sum(humidity) / len(humidity) if humidity else None,
+        'avg_wind': sum(wind) / len(wind) if wind else None,
+        'max_precip': max(precip) if precip else None
+    }
